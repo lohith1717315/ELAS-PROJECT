@@ -12,6 +12,7 @@ from flask_cors import CORS
 
 from auth import (
     authenticate_user,
+    bootstrap_admin_from_environment,
     create_user,
     get_user_by_id,
     is_admin_user,
@@ -64,6 +65,8 @@ app.config["MAX_CONTENT_LENGTH"] = 6 * 1024 * 1024
 CORS(app, resources={r"/*": {"origins": CORS_ORIGINS}})
 
 initialize_database()
+if bootstrap_admin_from_environment():
+    app.logger.info("Admin account is ready from configured environment.")
 
 REQUIRED_FIELDS = [
     "loan_amnt",
