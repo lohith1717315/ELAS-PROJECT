@@ -21,7 +21,14 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    KeepTogether,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 from config import MODEL_PATH
 
@@ -121,7 +128,7 @@ PURPOSE_VALUES = (
     "vacation",
 )
 
-# Legacy Title Case → snake_case (frontend may send either)
+# Legacy Title Case to snake_case (frontend may send either).
 PURPOSE_ALIASES = {
     "credit card": "credit_card",
     "debt consolidation": "debt_consolidation",
@@ -132,7 +139,7 @@ PURPOSE_ALIASES = {
 
 HOME_OWNERSHIP_OPTIONS = ("RENT", "OWN", "OTHER")
 
-# Loaded once at application startup (see init_model_artifacts)
+# Loaded once at application startup.
 _model = None
 _scaler = None
 _threshold: float | None = None
@@ -152,7 +159,8 @@ def init_model_artifacts(model_path: Path = MODEL_PATH) -> None:
 
     if not model_path.is_file():
         raise FileNotFoundError(
-            f"Model file not found at {model_path}. Place loan_model_final.pkl in the project root."
+            f"Model file not found at {model_path}. "
+            "Place loan_model_final.pkl in the project root."
         )
 
     with open(model_path, "rb") as file:
@@ -170,7 +178,9 @@ def init_model_artifacts(model_path: Path = MODEL_PATH) -> None:
 
 def get_artifacts() -> tuple[Any, Any, float]:
     if not _artifacts_loaded:
-        raise RuntimeError("Model artifacts not loaded. Call init_model_artifacts() at startup.")
+        raise RuntimeError(
+            "Model artifacts not loaded. Call init_model_artifacts() at startup."
+        )
     assert _model is not None and _scaler is not None and _threshold is not None
     return _model, _scaler, _threshold
 
@@ -187,11 +197,17 @@ def normalize_purpose(purpose: str) -> str:
 def normalize_term(term: Any) -> int:
     if term in TERM_OPTIONS:
         return int(TERM_OPTIONS[term])
-    raise ValueError(f"Invalid term: {term}. Use 36, 60, '36 Months', or '60 Months'.")
+    raise ValueError(
+        f"Invalid term: {term}. Use 36, 60, '36 Months', or '60 Months'."
+    )
 
 
 def get_form_options() -> dict[str, Any]:
-    threshold = float(_threshold) if _artifacts_loaded and _threshold is not None else None
+    threshold = (
+        float(_threshold)
+        if _artifacts_loaded and _threshold is not None
+        else None
+    )
     return {
         "emp_length": list(EMP_LENGTH_OPTIONS.keys()),
         "home_ownership": list(HOME_OWNERSHIP_OPTIONS),
@@ -228,9 +244,7 @@ def get_form_options() -> dict[str, Any]:
 
 
 def build_feature_row(form: dict[str, Any]) -> pd.DataFrame:
-    """
-    User input → feature engineering → DataFrame in exact training column order.
-    """
+    """Build a feature DataFrame in the exact training column order."""
     row = {column: 0.0 for column in FEATURE_COLUMNS}
 
     row["loan_amnt"] = float(form["loan_amnt"])
@@ -290,9 +304,7 @@ def _gauge_color(risk_pct: float, bands: dict[str, float]) -> str:
 
 
 def predict(form: dict[str, Any]) -> dict[str, Any]:
-    """
-    Feature engineering → DataFrame → scaler.transform() → predict_proba() → threshold.
-    """
+    """Scale validated form data, run prediction, and apply the model threshold."""
     model, scaler, threshold = get_artifacts()
     features = build_feature_row(form)
     data_scaled = scaler.transform(features)
@@ -332,7 +344,10 @@ def predict(form: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def compute_shap(features: pd.DataFrame, data_scaled: np.ndarray) -> dict[str, Any]:
+def compute_shap(
+    features: pd.DataFrame,
+    data_scaled: np.ndarray,
+) -> dict[str, Any]:
     model, _, _ = get_artifacts()
     explainer = shap.TreeExplainer(model)
     explanation = explainer(data_scaled)
@@ -353,8 +368,8 @@ def compute_shap(features: pd.DataFrame, data_scaled: np.ndarray) -> dict[str, A
         )
 
     contributions.sort(key=lambda item: abs(item["impact"]), reverse=True)
-    positive = [c for c in contributions if c["impact"] > 0]
-    negative = [c for c in contributions if c["impact"] < 0]
+    positive = [item for item in contributions if item["impact"] > 0]
+    negative = [item for item in contributions if item["impact"] < 0]
 
     return {
         "contributions": contributions,
@@ -370,6 +385,7 @@ def shap_waterfall_png(instance: Any, max_display: int = 12) -> str:
     shap.plots.waterfall(instance, max_display=max_display, show=False)
     fig = plt.gcf()
     fig.patch.set_facecolor("#0f172a")
+
     buffer = io.BytesIO()
     fig.savefig(
         buffer,
@@ -383,7 +399,11 @@ def shap_waterfall_png(instance: Any, max_display: int = 12) -> str:
     return base64.b64encode(buffer.read()).decode("ascii")
 
 
-def risk_gauge_figure(risk_pct: float, risk_category: str, bands: dict[str, float]) -> go.Figure:
+def risk_gauge_figure(
+    risk_pct: float,
+    risk_category: str,
+    bands: dict[str, float],
+) -> go.Figure:
     bar_color = _gauge_color(risk_pct, bands)
     low = bands["low_max_pct"]
     mod = bands["moderate_max_pct"]
@@ -395,19 +415,33 @@ def risk_gauge_figure(risk_pct: float, risk_category: str, bands: dict[str, floa
             number={"suffix": "%", "font": {"size": 42, "color": "#f8fafc"}},
             title={
                 "text": (
-                    f"Risk Probability<br>"
-                    f"<span style='font-size:14px;color:#94a3b8'>{risk_category}</span>"
+                    "Risk Probability<br>"
+                    f"<span style='font-size:14px;color:#94a3b8'>"
+                    f"{risk_category}</span>"
                 )
             },
             gauge={
-                "axis": {"range": [0, 100], "tickwidth": 1, "tickcolor": "#64748b"},
+                "axis": {
+                    "range": [0, 100],
+                    "tickwidth": 1,
+                    "tickcolor": "#64748b",
+                },
                 "bar": {"color": bar_color, "thickness": 0.28},
                 "bgcolor": "#1e293b",
                 "borderwidth": 0,
                 "steps": [
-                    {"range": [0, low], "color": "rgba(34,197,94,0.18)"},
-                    {"range": [low, mod], "color": "rgba(245,158,11,0.18)"},
-                    {"range": [mod, 100], "color": "rgba(239,68,68,0.18)"},
+                    {
+                        "range": [0, low],
+                        "color": "rgba(34,197,94,0.18)",
+                    },
+                    {
+                        "range": [low, mod],
+                        "color": "rgba(245,158,11,0.18)",
+                    },
+                    {
+                        "range": [mod, 100],
+                        "color": "rgba(239,68,68,0.18)",
+                    },
                 ],
                 "threshold": {
                     "line": {"color": "#f8fafc", "width": 2},
@@ -429,10 +463,82 @@ def risk_gauge_figure(risk_pct: float, risk_category: str, bands: dict[str, floa
 
 def shap_waterfall_plotly(shap_data: dict[str, Any]) -> go.Figure:
     items = shap_data["contributions"][:12]
+
     if not items:
         fig = go.Figure()
-        fig.add_annotation(text="No significant SHAP contributors", showarrow=False)
+        fig.add_annotation(
+            text="No significant SHAP contributors",
+            showarrow=False,
+            font={"color": "#334155", "size": 15},
+        )
+        fig.update_layout(
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            font={"color": "#334155", "family": "Segoe UI, Arial, sans-serif"},
+            height=360,
+            margin=dict(l=40, r=40, t=50, b=40),
+        )
         return fig
+
+    labels = [item["label"] for item in items]
+    impacts = [float(item["impact"]) for item in items]
+    output_value = sum(impacts)
+
+    cumulative_values = np.cumsum(impacts).tolist()
+    x_min = min([0.0, *cumulative_values])
+    x_max = max([0.0, *cumulative_values])
+    span = max(x_max - x_min, 0.2)
+    padding = max(span * 0.2, 0.05)
+
+    fig = go.Figure(
+        go.Waterfall(
+            name="SHAP",
+            orientation="h",
+            measure=["relative"] * len(impacts) + ["total"],
+            y=labels + ["Model output"],
+            x=impacts + [output_value],
+            text=[f"{value:+.3f}" for value in impacts]
+            + [f"{output_value:+.3f}"],
+            textposition="outside",
+            textfont={"color": "#334155", "size": 12},
+            connector={"line": {"color": "#94a3b8", "width": 1}},
+            decreasing={"marker": {"color": "#e45868"}},
+            increasing={"marker": {"color": "#18a77c"}},
+            totals={"marker": {"color": "#1687e8"}},
+        )
+    )
+
+    fig.update_layout(
+        title={
+            "text": "SHAP Waterfall (TreeExplainer)",
+            "x": 0.02,
+            "xanchor": "left",
+            "font": {"color": "#16344d", "size": 17},
+        },
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font={
+            "color": "#334155",
+            "family": "Segoe UI, Arial, sans-serif",
+            "size": 12,
+        },
+        height=max(420, 38 * len(labels) + 130),
+        margin=dict(l=210, r=100, t=65, b=60),
+        showlegend=False,
+        xaxis={
+            "title": {"text": "SHAP value", "font": {"color": "#475569"}},
+            "range": [x_min - padding, x_max + padding],
+            "gridcolor": "#e2e8f0",
+            "zerolinecolor": "#94a3b8",
+            "tickfont": {"color": "#475569"},
+        },
+        yaxis={
+            "automargin": True,
+            "tickfont": {"color": "#334155", "size": 12},
+        },
+    )
+
+    return fig
 
     labels = [item["label"] for item in items]
     impacts = [item["impact"] for item in items]
@@ -451,7 +557,10 @@ def shap_waterfall_plotly(shap_data: dict[str, Any]) -> go.Figure:
             totals={"marker": {"color": "#38bdf8"}},
         )
     )
-    fig.update_traces(text=[f"{v:+.3f}" for v in impacts] + [f"{sum(impacts):+.3f}"])
+    fig.update_traces(
+        text=[f"{value:+.3f}" for value in impacts]
+        + [f"{sum(impacts):+.3f}"]
+    )
     fig.update_layout(
         title="SHAP Waterfall (TreeExplainer)",
         paper_bgcolor="rgba(0,0,0,0)",
@@ -460,7 +569,11 @@ def shap_waterfall_plotly(shap_data: dict[str, Any]) -> go.Figure:
         height=max(360, 40 * len(labels)),
         margin=dict(l=160, r=24, t=48, b=24),
         showlegend=False,
-        xaxis={"title": "SHAP value", "gridcolor": "rgba(148,163,184,0.15)", "zerolinecolor": "#64748b"},
+        xaxis={
+            "title": "SHAP value",
+            "gridcolor": "rgba(148,163,184,0.15)",
+            "zerolinecolor": "#64748b",
+        },
     )
     return fig
 
@@ -470,27 +583,41 @@ def _format_impact(impact: float) -> str:
     return f"{sign}{impact:.4f}"
 
 
-def build_assessment_summary(prediction: dict[str, Any], shap_data: dict[str, Any]) -> dict[str, Any]:
+def build_assessment_summary(
+    prediction: dict[str, Any],
+    shap_data: dict[str, Any],
+) -> dict[str, Any]:
     positive = shap_data["positive"][:3]
     negative = shap_data["negative"][:3]
 
     risk_level = prediction["risk_category"].lower()
-    tone = "favorable" if prediction["is_safe"] else (
-        "elevated" if prediction["risk_category"] == "High Risk" else "moderate"
+    tone = (
+        "favorable"
+        if prediction["is_safe"]
+        else "elevated"
+        if prediction["risk_category"] == "High Risk"
+        else "moderate"
     )
 
-    driver_names = [item["label"] for item in (negative[:2] + positive[:2])]
+    driver_names = [
+        item["label"] for item in (negative[:2] + positive[:2])
+    ]
     if not driver_names:
-        driver_names = [item["label"] for item in shap_data["contributions"][:3]]
+        driver_names = [
+            item["label"] for item in shap_data["contributions"][:3]
+        ]
 
     summary = (
-        f"This applicant demonstrates a {risk_level} credit profile with {tone} model signals. "
-        f"The prediction is influenced primarily by {', '.join(driver_names[:3])}."
+        f"This applicant demonstrates a {risk_level} credit profile with "
+        f"{tone} model signals. The prediction is influenced primarily by "
+        f"{', '.join(driver_names[:3])}."
     )
 
     return {
         "summary": summary,
-        "key_drivers": [item["label"] for item in shap_data["contributions"][:5]],
+        "key_drivers": [
+            item["label"] for item in shap_data["contributions"][:5]
+        ],
         "top_risk_factors": [item["label"] for item in negative[:3]],
         "top_positive_factors": [item["label"] for item in positive[:3]],
     }
@@ -501,94 +628,279 @@ def build_pdf_report(
     prediction: dict[str, Any],
     assessment: dict[str, Any],
     shap_data: dict[str, Any],
+    application_reference: str | None = None,
 ) -> bytes:
+    """Build a branded PDF containing an AI estimate and explanation."""
+    from xml.sax.saxutils import escape
+
     buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.6 * inch, bottomMargin=0.6 * inch)
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        rightMargin=0.65 * inch,
+        leftMargin=0.65 * inch,
+        topMargin=0.7 * inch,
+        bottomMargin=0.75 * inch,
+        title="ELAS Loan Risk Estimate",
+        author="ELAS - Explainable Loan Analytics",
+    )
+
     styles = getSampleStyleSheet()
+
+    brand_style = ParagraphStyle(
+        "ELASBrand",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=16,
+        leading=19,
+        textColor=colors.white,
+    )
+    brand_subtitle_style = ParagraphStyle(
+        "ELASBrandSubtitle",
+        parent=styles["Normal"],
+        fontSize=8,
+        leading=10,
+        textColor=colors.HexColor("#BAE6FD"),
+    )
     title_style = ParagraphStyle(
-        "Title",
+        "ELASReportTitle",
         parent=styles["Heading1"],
-        fontSize=20,
-        textColor=colors.HexColor("#0f172a"),
-        spaceAfter=12,
+        fontName="Helvetica-Bold",
+        fontSize=21,
+        leading=26,
+        textColor=colors.HexColor("#0F172A"),
+        spaceBefore=15,
+        spaceAfter=5,
     )
     section_style = ParagraphStyle(
-        "Section",
+        "ELASReportSection",
         parent=styles["Heading2"],
-        fontSize=13,
-        textColor=colors.HexColor("#1e3a5f"),
-        spaceBefore=10,
+        fontName="Helvetica-Bold",
+        fontSize=12,
+        leading=15,
+        textColor=colors.HexColor("#075985"),
+        spaceBefore=12,
         spaceAfter=6,
     )
-    body_style = styles["BodyText"]
+    body_style = ParagraphStyle(
+        "ELASReportBody",
+        parent=styles["BodyText"],
+        fontSize=9,
+        leading=13,
+        textColor=colors.HexColor("#334155"),
+        spaceAfter=5,
+    )
+    notice_style = ParagraphStyle(
+        "ELASReportNotice",
+        parent=styles["BodyText"],
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        leading=13,
+        textColor=colors.HexColor("#78350F"),
+    )
+
+    def safe_text(value: Any) -> str:
+        if value is None or value == "":
+            return "N/A"
+        return escape(str(value))
+
+    generated_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    reference = (application_reference or "").strip()
+    reference_display = reference or "Not linked to a saved application"
+
+    brand = Table(
+        [
+            [
+                Paragraph("ELAS RISK", brand_style),
+                Paragraph(
+                    "EXPLAINABLE LOAN ANALYTICS<br/>AI RISK ESTIMATE",
+                    ParagraphStyle(
+                        "ELASBrandTag",
+                        parent=styles["Normal"],
+                        fontName="Helvetica-Bold",
+                        fontSize=8,
+                        leading=11,
+                        alignment=2,
+                        textColor=colors.HexColor("#BAE6FD"),
+                    ),
+                ),
+            ],
+            [
+                Paragraph("Loan risk report", brand_subtitle_style),
+                Paragraph(
+                    "For review by the applicant and a qualified human reviewer",
+                    ParagraphStyle(
+                        "ELASBrandCaption",
+                        parent=styles["Normal"],
+                        fontSize=7,
+                        leading=9,
+                        alignment=2,
+                        textColor=colors.HexColor("#CBD5E1"),
+                    ),
+                ),
+            ],
+        ],
+        colWidths=[3.1 * inch, 3.4 * inch],
+    )
+    brand.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#0B1220")),
+                ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#1E3A5F")),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ]
+        )
+    )
+
+    metadata = _pdf_table(
+        [
+            ["Application Reference", reference_display],
+            ["Report Generated", generated_at],
+        ]
+    )
+
+    notice = Table(
+        [
+            [
+                Paragraph(
+                    "<b>Important:</b> This report contains an AI-generated "
+                    "risk estimate for informational review. It is not a loan "
+                    "approval or rejection. A qualified human must make the "
+                    "final lending decision.",
+                    notice_style,
+                )
+            ]
+        ],
+        colWidths=[6.5 * inch],
+    )
+    notice.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FEF3C7")),
+                ("BOX", (0, 0), (-1, -1), 0.7, colors.HexColor("#F59E0B")),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 9),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 9),
+            ]
+        )
+    )
 
     story = [
-        Paragraph("Loan Risk Assessment Report", title_style),
-        Paragraph(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", body_style),
-        Spacer(1, 0.2 * inch),
-        Paragraph("Applicant Information", section_style),
+        brand,
+        Paragraph("Loan Risk Assessment", title_style),
+        metadata,
+        Spacer(1, 0.14 * inch),
+        notice,
+        Paragraph("Applicant Financial Information", section_style),
     ]
 
     applicant_rows = [
-        ["Annual Income", f"${form['annual_inc']:,.0f}"],
-        ["Employment Length", form["emp_length"]],
-        ["Home Ownership", form["home_ownership"]],
-        ["Open Accounts", str(form["open_acc"])],
-        ["Public Records", str(form["pub_rec"])],
-        ["Delinquencies (2 yrs)", str(form["delinq_2yrs"])],
+        ["Annual Income", f"${float(form['annual_inc']):,.0f}"],
+        ["Employment Length", safe_text(form.get("emp_length"))],
+        ["Home Ownership", safe_text(form.get("home_ownership"))],
+        ["Open Accounts", safe_text(form.get("open_acc"))],
+        ["Public Records", safe_text(form.get("pub_rec"))],
+        ["Delinquencies (2 yrs)", safe_text(form.get("delinq_2yrs"))],
     ]
     story.append(_pdf_table(applicant_rows))
-    story.append(Paragraph("Loan Details", section_style))
 
-    term_display = form["term"]
+    story.append(Paragraph("Loan Details", section_style))
     loan_rows = [
-        ["Loan Amount", f"${form['loan_amnt']:,.0f}"],
-        ["Term", str(term_display)],
-        ["Interest Rate", f"{form['int_rate']:.1f}%"],
-        ["DTI", f"{form['dti']:.1f}%"],
-        ["Purpose", str(form["purpose"])],
-        ["Revolving Balance", f"${form['revol_bal']:,.0f}"],
-        ["Revolving Utilization", f"{form['revol_util']:.1f}%"],
+        ["Loan Amount", f"${float(form['loan_amnt']):,.0f}"],
+        ["Term", safe_text(form.get("term"))],
+        ["Interest Rate", f"{float(form['int_rate']):.1f}%"],
+        ["Debt-to-Income Ratio", f"{float(form['dti']):.1f}%"],
+        ["Purpose", safe_text(form.get("purpose"))],
+        ["Revolving Balance", f"${float(form['revol_bal']):,.0f}"],
+        ["Revolving Utilization", f"{float(form['revol_util']):.1f}%"],
     ]
     story.append(_pdf_table(loan_rows))
-    story.append(Paragraph("Prediction Result", section_style))
 
     result_rows = [
-        ["Outcome", prediction["label"]],
-        ["Probability", f"{prediction['probability']:.4f}"],
-        ["Confidence", f"{prediction['confidence']:.2f}%"],
-        ["Risk Category", prediction["risk_category"]],
-        ["Risk Probability", f"{prediction['risk_pct']:.1f}%"],
-        ["Threshold", f"{prediction['threshold']:.2f}"],
+        ["Estimate", safe_text(prediction.get("label"))],
+        ["Model Probability", f"{float(prediction['probability']):.4f}"],
+        ["Model Confidence", f"{float(prediction['confidence']):.2f}%"],
+        ["Risk Category", safe_text(prediction.get("risk_category"))],
+        ["Risk Probability", f"{float(prediction['risk_pct']):.1f}%"],
+        ["Model Threshold", f"{float(prediction['threshold']):.2f}"],
     ]
-    story.append(_pdf_table(result_rows))
+    story.append(
+        KeepTogether(
+            [
+                Paragraph("AI Risk Estimate", section_style),
+                _pdf_table(result_rows),
+            ]
+        )
+    )
+
     story.append(Paragraph("Risk Assessment Summary", section_style))
-    story.append(Paragraph(assessment["summary"], body_style))
-    story.append(Paragraph("Key Drivers: " + ", ".join(assessment["key_drivers"]), body_style))
+    story.append(Paragraph(safe_text(assessment.get("summary")), body_style))
+
+    key_drivers = assessment.get("key_drivers") or []
+    if key_drivers:
+        drivers_text = ", ".join(safe_text(driver) for driver in key_drivers)
+        story.append(
+            Paragraph(f"<b>Key factors:</b> {drivers_text}", body_style)
+        )
+
     story.append(Paragraph("SHAP Explanation Summary", section_style))
 
     shap_lines = []
-    if shap_data["positive"]:
-        shap_lines.append(
-            "Top positive contributors: "
-            + "; ".join(
-                f"{c['label']} ({_format_impact(c['impact'])})" for c in shap_data["positive"][:5]
-            )
+    positive = shap_data.get("positive") or []
+    negative = shap_data.get("negative") or []
+
+    if positive:
+        positive_text = "; ".join(
+            f"{safe_text(item.get('label'))} "
+            f"({_format_impact(item['impact'])})"
+            for item in positive[:5]
         )
-    if shap_data["negative"]:
-        shap_lines.append(
-            "Top negative contributors: "
-            + "; ".join(
-                f"{c['label']} ({_format_impact(c['impact'])})" for c in shap_data["negative"][:5]
-            )
+        shap_lines.append(f"<b>Positive contributors:</b> {positive_text}")
+
+    if negative:
+        negative_text = "; ".join(
+            f"{safe_text(item.get('label'))} "
+            f"({_format_impact(item['impact'])})"
+            for item in negative[:5]
         )
+        shap_lines.append(f"<b>Negative contributors:</b> {negative_text}")
+
     if not shap_lines:
-        shap_lines.append("No significant SHAP contributors for this prediction.")
+        shap_lines.append("No significant SHAP contributors were returned.")
 
     for line in shap_lines:
         story.append(Paragraph(line, body_style))
 
-    doc.build(story)
+    def draw_footer(canvas, report_doc):
+        canvas.saveState()
+        canvas.setStrokeColor(colors.HexColor("#CBD5E1"))
+        canvas.setLineWidth(0.5)
+        canvas.line(
+            report_doc.leftMargin,
+            0.52 * inch,
+            letter[0] - report_doc.rightMargin,
+            0.52 * inch,
+        )
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.HexColor("#64748B"))
+        canvas.drawString(
+            report_doc.leftMargin,
+            0.35 * inch,
+            "ELAS Risk - AI estimate only - Human review required",
+        )
+        canvas.drawRightString(
+            letter[0] - report_doc.rightMargin,
+            0.35 * inch,
+            f"Page {report_doc.page}",
+        )
+        canvas.restoreState()
+
+    doc.build(story, onFirstPage=draw_footer, onLaterPages=draw_footer)
     buffer.seek(0)
     return buffer.getvalue()
 
@@ -615,7 +927,11 @@ def _pdf_table(rows: list[list[str]]) -> Table:
 
 
 def _public_shap(shap_data: dict[str, Any]) -> dict[str, Any]:
-    return {k: v for k, v in shap_data.items() if not k.startswith("_")}
+    return {
+        key: value
+        for key, value in shap_data.items()
+        if not key.startswith("_")
+    }
 
 
 def _prediction_details(pred: dict[str, Any]) -> dict[str, Any]:
@@ -647,7 +963,11 @@ def run_prediction_pipeline(form: dict[str, Any]) -> dict[str, Any]:
     instance = shap_data["_instance"]
     bands = pred["risk_bands"]
 
-    gauge_fig = risk_gauge_figure(pred["risk_pct"], pred["risk_category"], bands)
+    gauge_fig = risk_gauge_figure(
+        pred["risk_pct"],
+        pred["risk_category"],
+        bands,
+    )
     waterfall_fig = shap_waterfall_plotly(shap_data)
     shap_png = shap_waterfall_png(instance)
 

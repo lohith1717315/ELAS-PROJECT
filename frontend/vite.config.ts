@@ -6,7 +6,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   optimizeDeps: {
-    include: ["plotly.js", "react-plotly.js"],
+    include: ["plotly.js-dist-min", "react-plotly.js"],
   },
   resolve: {
     alias: {

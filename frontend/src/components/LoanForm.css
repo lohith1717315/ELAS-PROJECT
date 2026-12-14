@@ -1,0 +1,186 @@
+.loan-form-card.loan-form-card {
+  overflow: hidden;
+  border: 1px solid #d7e5ef;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 22px 60px rgba(31, 73, 105, 0.1);
+}
+
+.loan-form-card > div:first-child {
+  padding: 1.75rem;
+  border-bottom: 1px solid #e4edf4;
+  background:
+    radial-gradient(circle at 95% 0, rgba(42, 183, 203, 0.1), transparent 18rem),
+    linear-gradient(110deg, #fff, #f5fbff);
+}
+
+.loan-form-card > div:first-child > div > div:first-child {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #d8effa;
+  border-radius: 17px;
+  background: linear-gradient(145deg, #e8f7ff, #edf5ff);
+}
+
+.loan-form-card > div:first-child h2 {
+  color: #14344e;
+  font-size: 1.35rem;
+  letter-spacing: -0.035em;
+}
+
+.loan-form-card > div:first-child p {
+  color: #6d8499;
+}
+
+.loan-form-card > div:last-child {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.loan-form-card form {
+  gap: 1.4rem;
+}
+
+.loan-form-card form > section {
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  border: 1px solid #e0eaf2;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff 0%, #f9fcff 100%);
+  box-shadow: 0 5px 18px rgba(32, 76, 108, 0.035);
+}
+
+.loan-form-card form > section > div:first-child {
+  margin-bottom: 0.15rem;
+}
+
+.loan-form-card form > section > div:first-child > div:first-child {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #d9eff9;
+  border-radius: 14px;
+  background: #eaf7fd;
+  color: #0789d3;
+}
+
+.loan-form-card form > section h3 {
+  color: #163850;
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+}
+
+.loan-form-card form > section p {
+  color: #758ba0;
+}
+
+.loan-form-card form > section > div.grid {
+  row-gap: 1.35rem;
+}
+
+.loan-form-card label {
+  color: #334f68;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.loan-form-card input:not([type="file"]),
+.loan-form-card button[role="combobox"] {
+  min-height: 48px;
+  border: 1px solid #d5e2ec;
+  border-radius: 13px;
+  background: #fff;
+  color: #193a55;
+  box-shadow: 0 1px 2px rgba(21, 54, 78, 0.025);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.loan-form-card input:not([type="file"]) {
+  padding: 0 0.9rem;
+}
+
+.loan-form-card button[role="combobox"] {
+  padding: 0 0.9rem;
+}
+
+.loan-form-card input:not([type="file"]):focus,
+.loan-form-card button[role="combobox"]:focus-visible {
+  border-color: #44a9df;
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(38, 157, 216, 0.13);
+}
+
+.loan-form-card input[type="range"] {
+  accent-color: #079bd3;
+}
+
+.loan-form-card input[type="file"] {
+  display: block;
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px dashed #b9d1e2;
+  border-radius: 14px;
+  background: #f8fbfe;
+  color: #526d84;
+}
+
+.loan-form-card input[type="file"]::file-selector-button {
+  margin-right: 0.8rem;
+  padding: 0.6rem 0.85rem;
+  border: 0;
+  border-radius: 10px;
+  background: #e4f3fc;
+  color: #126b9d;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.loan-form-card ul li {
+  border-color: #dce8f0;
+  border-radius: 12px;
+  background: #f7fafc;
+}
+
+.loan-form-card ul li span {
+  color: #49647b;
+}
+
+.loan-form-card button[type="submit"] {
+  min-height: 54px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(100deg, #078de6, #08b4c5);
+  box-shadow: 0 12px 24px rgba(7, 141, 212, 0.19);
+  color: #fff;
+  font-size: 0.98rem;
+  font-weight: 750;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.loan-form-card button[type="submit"]:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px rgba(7, 141, 212, 0.25);
+}
+
+.loan-form-card button[type="submit"]:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+@media (max-width: 640px) {
+  .loan-form-card > div:first-child {
+    padding: 1.25rem;
+  }
+
+  .loan-form-card > div:last-child {
+    padding: 0.9rem;
+  }
+
+  .loan-form-card form > section {
+    padding: 1rem;
+    border-radius: 16px;
+  }
+}

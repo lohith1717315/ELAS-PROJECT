@@ -10,3 +10,13 @@ frontend/dist/
 *.log
 .idea/
 .vscode/
+backend/.venv/
+backend/.venv312/
+backend/elas.sqlite3
+backend/uploads/
+# Local environments and private or generated data
+.venv312/
+backend/private_uploads/
+archive/
+*.csv
+PROJECT_HISTORY.md
