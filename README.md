@@ -82,3 +82,14 @@ curl -X POST http://127.0.0.1:5000/predict \
 - **PDF:** ReportLab
 
 All predictions and SHAP values are produced by the loaded model — no mock scores or fabricated explainability.
+
+## Deploy a public demo on Render
+
+This repository includes a `render.yaml` Blueprint and a Dockerfile that build the React frontend and serve it from the Flask app on one origin.
+
+1. Push the project to GitHub.
+2. In Render, choose **New → Blueprint** and connect `lohith1717315/ELAS-PROJECT`.
+3. Review the detected `elas-loan-risk` service and deploy it on the Free plan.
+4. When the deploy finishes, open the `onrender.com` URL shown by Render.
+
+The free service can sleep after 15 minutes of inactivity and may take about a minute to wake. Its local files are temporary: SQLite accounts/applications and uploaded documents can be lost when it sleeps, restarts, or redeploys. Use test information only; this setup is a public demo, not production storage. The free service also has 512 MB RAM, so model loading or inference may exceed its limit.

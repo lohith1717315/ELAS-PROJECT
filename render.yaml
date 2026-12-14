@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: elas-loan-risk
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: ELAS_SECRET_KEY
+        generateValue: true

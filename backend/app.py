@@ -7,7 +7,7 @@ from uuid import uuid4
 from werkzeug.utils import secure_filename
 from io import BytesIO
 
-from flask import Flask, jsonify, request, send_file, session
+from flask import Flask, jsonify, request, send_file, send_from_directory, session
 from flask_cors import CORS
 
 from auth import (
@@ -49,6 +49,7 @@ from utils import (
 )
 
 app = Flask(__name__)
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 app.config.update(
     SECRET_KEY=SECRET_KEY,
     SESSION_COOKIE_HTTPONLY=SESSION_COOKIE_HTTPONLY,
@@ -572,6 +573,30 @@ def report():
         return jsonify(
             {"error": "Report generation failed. Check the server log."}
         ), 500
+
+
+@app.get("/")
+def frontend_home():
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.is_file():
+        return send_from_directory(FRONTEND_DIST, "index.html")
+    return jsonify({"status": "ELAS API is running", "frontend_built": False})
+
+
+@app.get("/<path:frontend_path>")
+def frontend_fallback(frontend_path: str):
+    # Keep unknown API URLs as JSON 404s instead of returning the SPA shell.
+    if frontend_path.startswith(("api/", "predict")) or frontend_path == "health":
+        return jsonify({"error": "Not found."}), 404
+
+    requested_file = FRONTEND_DIST / frontend_path
+    if requested_file.is_file():
+        return send_from_directory(FRONTEND_DIST, frontend_path)
+
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.is_file():
+        return send_from_directory(FRONTEND_DIST, "index.html")
+    return jsonify({"error": "Not found."}), 404
 
 
 if __name__ == "__main__":
